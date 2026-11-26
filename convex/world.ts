@@ -318,10 +318,16 @@ export const gameDescriptions = query({
       .query('playerDescriptions')
       .withIndex('worldId', (q) => q.eq('worldId', args.worldId))
       .collect();
-    const agentDescriptions = await ctx.db
+    const agentDescriptionDocs = await ctx.db
       .query('agentDescriptions')
       .withIndex('worldId', (q) => q.eq('worldId', args.worldId))
       .collect();
+    const agentDescriptions = await Promise.all(
+      agentDescriptionDocs.map(async (doc) => {
+        const portraitUrl = doc.portraitId ? await ctx.storage.getUrl(doc.portraitId) : null;
+        return { ...doc, portraitUrl };
+      }),
+    );
     const worldMap = await ctx.db
       .query('maps')
       .withIndex('worldId', (q) => q.eq('worldId', args.worldId))

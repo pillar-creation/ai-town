@@ -106,7 +106,7 @@ export const Character = ({
       )}
     </Container>
   );
-};
+}
 
 function ViewerIndicator() {
   const draw = useCallback((g: PIXI.Graphics) => {

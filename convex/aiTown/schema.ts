@@ -78,4 +78,23 @@ export const aiTownTables = {
     .index('edge', ['worldId', 'player1', 'player2', 'ended'])
     .index('conversation', ['worldId', 'player1', 'conversationId'])
     .index('playerHistory', ['worldId', 'player1', 'ended']),
+
+  // Durable checkpoints for important events (conversations, join/leave, …).
+  // Live simulation still updates `worlds` every step; these rows are for audit/replay
+  // after Convex MVCC history is trimmed by DOCUMENT_RETENTION_DELAY.
+  worldSnapshots: defineTable({
+    worldId: v.id('worlds'),
+    at: v.number(),
+    keep: v.boolean(),
+    reasons: v.array(v.string()),
+    // World blob without historicalLocations (those are only for live interpolation).
+    world: v.object({
+      nextId: v.number(),
+      conversations: v.array(v.object(serializedConversation)),
+      players: v.array(v.object(serializedPlayer)),
+      agents: v.array(v.object(serializedAgent)),
+    }),
+  })
+    .index('worldId_at', ['worldId', 'at'])
+    .index('keep_at', ['keep', 'at']),
 };

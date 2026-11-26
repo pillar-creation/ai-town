@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Character } from './Character.tsx';
 import { orientationDegrees } from '../../convex/util/geometry.ts';
 import { characters } from '../../data/characters.ts';
@@ -15,6 +16,20 @@ export type SelectElement = (element?: { kind: 'player'; id: GameId<'players'> }
 
 const logged = new Set<string>();
 
+/** Thought-bubble windows: short + high hit rate so white boxes pop often. */
+const THINKING_WINDOW_MS = 900;
+const THINKING_CHANCE = 0.65;
+
+function thinkingRoll(playerId: string, slot: number): number {
+  let h = 2166136261;
+  const key = `${playerId}:${slot}`;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 0xffffffff;
+}
+
 export const Player = ({
   game,
   isViewer,
@@ -29,6 +44,13 @@ export const Player = ({
   onClick: SelectElement;
   historicalTime?: number;
 }) => {
+  // Re-check random windows even when world state is quiet.
+  const [, setThinkingTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setThinkingTick((n) => n + 1), THINKING_WINDOW_MS);
+    return () => window.clearInterval(id);
+  }, []);
+
   const playerCharacter = game.playerDescriptions.get(player.id)?.character;
   // Description can lag a tick behind a newly joined player; don't crash the Stage.
   if (!playerCharacter) {
@@ -58,11 +80,11 @@ export const Player = ({
   const isSpeaking = !![...game.world.conversations.values()].find(
     (c) => c.isTyping?.playerId === player.id,
   );
+  const isAgent = !![...game.world.agents.values()].find((a) => a.playerId === player.id);
+  const now = historicalTime ?? Date.now();
+  const thinkingSlot = Math.floor(now / THINKING_WINDOW_MS);
   const isThinking =
-    !isSpeaking &&
-    !![...game.world.agents.values()].find(
-      (a) => a.playerId === player.id && !!a.inProgressOperation,
-    );
+    !isSpeaking && isAgent && thinkingRoll(player.id, thinkingSlot) < THINKING_CHANCE;
   const tileDim = game.worldMap.tileDim;
   const historicalFacing = { dx: historicalLocation.dx, dy: historicalLocation.dy };
   return (

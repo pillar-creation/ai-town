@@ -2,7 +2,7 @@ import { Email } from '@convex-dev/auth/providers/Email';
 import { RandomReader, generateRandomString } from '@oslojs/crypto/random';
 import { Resend as ResendAPI } from 'resend';
 
-const FROM = process.env.AUTH_EMAIL ?? '伊甸园 <onboarding@resend.dev>';
+const FROM = process.env.AUTH_EMAIL ?? '遥垠 <onboarding@resend.dev>';
 
 export const ResendOTP = Email({
   id: 'resend-otp',
@@ -21,7 +21,7 @@ export const ResendOTP = Email({
     const { error } = await resend.emails.send({
       from: FROM,
       to: [email],
-      subject: '伊甸园登录验证码',
+      subject: '遥垠登录验证码',
       text: `你的验证码是 ${token}，15 分钟内有效。\n\n若非本人操作，请忽略此邮件。`,
       html: `
         <div style="font-family:sans-serif;line-height:1.6">

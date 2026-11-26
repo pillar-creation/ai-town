@@ -756,7 +756,7 @@ export default function MonitorPage() {
               local only
             </p>
             <h1 className="font-display text-4xl tracking-wide text-[#fec742] sm:text-5xl">
-              伊甸园 Monitor
+              遥垠 Monitor
             </h1>
             <p className="mt-2 max-w-2xl font-body text-sm text-white/70">
               Runtime 耗时结构 + 曲线。数据来自 chat-server 环缓冲与 Convex monitorEvents。

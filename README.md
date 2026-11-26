@@ -446,7 +446,7 @@ different stack and is not used here.
 npx convex env set SITE_URL http://localhost:5173/ai-town
 npx convex env set AUTH_RESEND_KEY re_xxxxxxxx
 # optional sender (Resend sandbox default works for your signup email):
-# npx convex env set AUTH_EMAIL "伊甸园 <onboarding@resend.dev>"
+# npx convex env set AUTH_EMAIL "遥垠 <onboarding@resend.dev>"
 
 # JWT signing keys:
 node scripts/generateAuthKeys.mjs

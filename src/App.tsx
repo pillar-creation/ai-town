@@ -52,7 +52,7 @@ export default function Home() {
 
       <div className="w-full h-screen relative isolate overflow-hidden flex flex-col">
         <h1 className="pointer-events-none absolute top-2 left-0 right-0 z-10 mx-auto text-3xl sm:text-5xl font-bold font-display leading-none tracking-wide game-title w-full text-center">
-          伊甸园
+          遥垠
         </h1>
 
         <div className="flex-1 min-h-0 w-full">

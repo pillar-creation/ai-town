@@ -207,11 +207,14 @@ export class Game extends AbstractGame {
 
   async saveStep(ctx: ActionCtx, engineUpdate: EngineUpdate): Promise<void> {
     const diff = this.takeDiff();
+    const snapshotReasons = [...this.snapshotReasons];
+    this.snapshotReasons = [];
     await ctx.runMutation(internal.aiTown.game.saveWorld, {
       engineId: this.engine._id,
       engineUpdate,
       worldId: this.worldId,
       worldDiff: diff,
+      snapshotReasons: snapshotReasons.length > 0 ? snapshotReasons : undefined,
     });
   }
 
@@ -373,6 +376,7 @@ export const saveWorld = internalMutation({
     engineUpdate,
     worldId: v.id('worlds'),
     worldDiff: gameStateDiff,
+    snapshotReasons: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args) => {
     const started = Date.now();
@@ -380,6 +384,19 @@ export const saveWorld = internalMutation({
     const applyMs = Date.now() - started;
     const diffStarted = Date.now();
     await Game.saveDiff(ctx, args.worldId, args.worldDiff);
+
+    const reasons = args.snapshotReasons ?? [];
+    if (reasons.length > 0) {
+      const { historicalLocations: _, ...world } = args.worldDiff.world;
+      await ctx.db.insert('worldSnapshots', {
+        worldId: args.worldId,
+        at: Date.now(),
+        keep: true,
+        reasons,
+        world,
+      });
+    }
+
     // Every ~1s; only log/persist when slow (these block the isolate pool).
     await logAndPersistMutation(
       ctx,
@@ -392,6 +409,7 @@ export const saveWorld = internalMutation({
         players: args.worldDiff.world.players.length,
         agents: args.worldDiff.world.agents.length,
         agentOps: args.worldDiff.agentOperations.length,
+        snapshot: reasons.length > 0,
         hasDescriptions: !!(
           args.worldDiff.playerDescriptions ||
           args.worldDiff.agentDescriptions ||

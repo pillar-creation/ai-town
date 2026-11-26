@@ -12,6 +12,7 @@ import { Player } from '../../convex/aiTown/player';
 import { toast } from 'react-toastify';
 import { useAuthSession, useHumanToken } from '../auth';
 import { useHumanChatSession } from '../hooks/useHumanChatSession';
+import { portraitAssetUrlForName } from '../../data/characters';
 
 type PlayerPanel = 'plan' | 'history' | 'chat';
 
@@ -142,6 +143,14 @@ export default function PlayerDetails({
 
   const playerDescription = playerId && game.playerDescriptions.get(playerId);
   const protagonistDescription = protagonistId && game.playerDescriptions.get(protagonistId);
+  const selectedAgent = playerId
+    ? [...game.world.agents.values()].find((a) => a.playerId === playerId)
+    : undefined;
+  const selectedAgentDescription =
+    selectedAgent && game.agentDescriptions.get(selectedAgent.id);
+  const introPortraitUrl =
+    selectedAgentDescription?.portraitUrl ||
+    (playerDescription ? portraitAssetUrlForName(playerDescription.name) : undefined);
   const protagonistAgent = protagonistId
     ? [...game.world.agents.values()].find((a) => a.playerId === protagonistId)
     : undefined;
@@ -326,17 +335,28 @@ export default function PlayerDetails({
               </div>
             )}
             <div className="desc">
-              <p className="leading-tight -m-4 bg-brown-700 text-base sm:text-sm">
-                {!isMe && playerDescription?.description}
-                {isMe && <i>This is you!</i>}
-                {!isMe && chattingWithSelected && (
-                  <>
-                    <br />
-                    <br />
-                    <i>正在和你聊天</i>
-                  </>
+              <div className="-m-4 bg-brown-700 p-3 sm:p-4 space-y-3">
+                {!isMe && introPortraitUrl && (
+                  <div className="flex justify-center">
+                    <img
+                      src={introPortraitUrl}
+                      alt={playerDescription?.name ?? 'NPC'}
+                      className="max-h-52 w-auto max-w-full object-cover rounded-sm shadow-solid aspect-square"
+                    />
+                  </div>
                 )}
-              </p>
+                <p className="leading-tight text-base sm:text-sm">
+                  {!isMe && playerDescription?.description}
+                  {isMe && <i>This is you!</i>}
+                  {!isMe && chattingWithSelected && (
+                    <>
+                      <br />
+                      <br />
+                      <i>正在和你聊天</i>
+                    </>
+                  )}
+                </p>
+              </div>
             </div>
           </>
         )}

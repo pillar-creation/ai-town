@@ -112,7 +112,7 @@ export default function LaunchScreen({
                   event.stopPropagation();
                   enterTown();
                 }}
-                aria-label="进入伊甸园"
+                aria-label="进入遥垠"
               >
                 <span className="planet-glow" />
                 <span className="planet-ring planet-ring--outer" />
@@ -142,7 +142,7 @@ export default function LaunchScreen({
               </span>
             </div>
 
-            <h1 className="launch-title game-title">伊甸园</h1>
+            <h1 className="launch-title game-title">遥垠</h1>
             <p className="launch-hint">
               {leaving && !worldReady
                 ? '小镇数据加载中…'

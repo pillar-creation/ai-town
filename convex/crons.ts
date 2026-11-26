@@ -1,5 +1,10 @@
 import { cronJobs } from 'convex/server';
-import { DELETE_BATCH_SIZE, IDLE_WORLD_TIMEOUT, VACUUM_MAX_AGE } from './constants';
+import {
+  DELETE_BATCH_SIZE,
+  IDLE_WORLD_TIMEOUT,
+  VACUUM_MAX_AGE,
+  WORLD_SNAPSHOT_MAX_AGE,
+} from './constants';
 import { internal } from './_generated/api';
 import { internalMutation } from './_generated/server';
 import { TableNames } from './_generated/dataModel';
@@ -16,6 +21,13 @@ crons.interval(
 crons.interval('restart dead worlds', { seconds: 60 }, internal.world.restartDeadWorlds);
 
 crons.daily('vacuum old entries', { hourUTC: 4, minuteUTC: 20 }, internal.crons.vacuumOldEntries);
+
+// App-level ceiling for event snapshots (MVCC trim is DOCUMENT_RETENTION_DELAY).
+crons.daily(
+  'vacuum old world snapshots',
+  { hourUTC: 4, minuteUTC: 40 },
+  internal.crons.vacuumOldWorldSnapshots,
+);
 
 export default crons;
 
@@ -84,6 +96,51 @@ export const vacuumTable = internalMutation({
       });
     } else {
       console.log(`Vacuumed ${soFar + results.page.length} entries from ${tableName}`);
+    }
+  },
+});
+
+export const vacuumOldWorldSnapshots = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const before = Date.now() - WORLD_SNAPSHOT_MAX_AGE;
+    const oldest = await ctx.db
+      .query('worldSnapshots')
+      .withIndex('keep_at', (q) => q.eq('keep', true).lt('at', before))
+      .first();
+    if (!oldest) {
+      return;
+    }
+    await ctx.scheduler.runAfter(0, internal.crons.vacuumWorldSnapshotsPage, {
+      before,
+      cursor: null,
+      soFar: 0,
+    });
+  },
+});
+
+export const vacuumWorldSnapshotsPage = internalMutation({
+  args: {
+    before: v.number(),
+    cursor: v.union(v.string(), v.null()),
+    soFar: v.number(),
+  },
+  handler: async (ctx, { before, cursor, soFar }) => {
+    const results = await ctx.db
+      .query('worldSnapshots')
+      .withIndex('keep_at', (q) => q.eq('keep', true).lt('at', before))
+      .paginate({ cursor, numItems: DELETE_BATCH_SIZE });
+    for (const row of results.page) {
+      await ctx.db.delete(row._id);
+    }
+    if (!results.isDone) {
+      await ctx.scheduler.runAfter(0, internal.crons.vacuumWorldSnapshotsPage, {
+        before,
+        soFar: soFar + results.page.length,
+        cursor: results.continueCursor,
+      });
+    } else {
+      console.log(`Vacuumed ${soFar + results.page.length} old worldSnapshots`);
     }
   },
 });

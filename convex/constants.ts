@@ -75,6 +75,26 @@ export const ACTIVITIES = [
 // inside the action, so this no longer includes the 1s pacing gap.
 export const ENGINE_ACTION_DURATION = 5_000;
 
+// Important inputs → also insert a durable row in `worldSnapshots` (keep: true).
+// Live `worlds` still saves every step for smooth clients; MVCC history is trimmed
+// by self-hosted DOCUMENT_RETENTION_DELAY (see docker-compose.yml).
+export const WORLD_SNAPSHOT_EVENT_INPUTS: ReadonlySet<string> = new Set([
+  'join',
+  'leave',
+  'createAgent',
+  'startConversation',
+  'acceptInvite',
+  'rejectInvite',
+  'leaveConversation',
+  'finishSendingMessage',
+  'agentFinishSendingMessage',
+  'finishRememberConversation',
+  'finishDoSomething',
+]);
+
+// Optional app-level ceiling for snapshot rows (keep:true still pruned when this old).
+export const WORLD_SNAPSHOT_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+
 // Don't kick a new runStep while a slow one may still be queued. 2x action
 // duration (10s) races with saveWorld timeouts and stampedes the isolate pool.
 export const ENGINE_DEAD_TIMEOUT = 120_000;

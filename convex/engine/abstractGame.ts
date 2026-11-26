@@ -3,12 +3,16 @@ import { Doc, Id } from '../_generated/dataModel';
 import { ActionCtx, DatabaseReader, MutationCtx, internalQuery } from '../_generated/server';
 import { engine } from '../engine/schema';
 import { internal } from '../_generated/api';
+import { WORLD_SNAPSHOT_EVENT_INPUTS } from '../constants';
 
 export abstract class AbstractGame {
   abstract tickDuration: number;
   abstract stepDuration: number;
   abstract maxTicksPerStep: number;
   abstract maxInputsPerStep: number;
+
+  /** Important input names seen this step (for worldSnapshots). */
+  snapshotReasons: string[] = [];
 
   constructor(public engine: Doc<'engines'>) {}
 
@@ -42,6 +46,7 @@ export abstract class AbstractGame {
     let numTicks = 0;
     let processedInputNumber = this.engine.processedInputNumber;
     const completedInputs = [];
+    this.snapshotReasons = [];
 
     this.beginStep(currentTs);
 
@@ -62,6 +67,9 @@ export abstract class AbstractGame {
 
       // Feed the inputs to the game.
       for (const input of tickInputs) {
+        if (WORLD_SNAPSHOT_EVENT_INPUTS.has(input.name)) {
+          this.snapshotReasons.push(input.name);
+        }
         let returnValue;
         try {
           const value = this.handleInput(currentTs, input.name, input.args);

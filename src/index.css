@@ -121,6 +121,11 @@ body {
   border-image-slice: 28%;
 }
 
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 .chats {
   border-width: 24px;
   border-image-source: url(../assets/ui/chats.svg);
